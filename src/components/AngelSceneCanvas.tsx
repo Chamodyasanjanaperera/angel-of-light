@@ -214,8 +214,8 @@ export default function AngelSceneCanvas({
     const heroPoints = new THREE.Points(heroGeo, heroMat);
     scene.add(heroPoints);
 
-    // 5. Section 06: 3D Ring Tunnel (Gateway of Light)
-    const ringTunnel = buildRingTunnel();
+    // 5. Section 06: 10-Ring Magical Christmas Portal Tunnel
+    const ringTunnel = buildRingTunnel(window.innerWidth < 768);
     ringTunnel.group.visible = false;
     scene.add(ringTunnel.group);
 
@@ -669,11 +669,12 @@ export default function AngelSceneCanvas({
       // Shift warm amber light smoothly during Crystal II & Carousel
       warmCoreLight.intensity = st.crystal2Alpha * 3.8 + st.carouselAlpha * 2.4;
 
-      // Update Section 06: 3D Ring Tunnel (Gateway of Light)
+      // Update Section 06: 10-Ring Magical Christmas Portal Fly-Through
       const showTunnel = st.tunnelAlpha > 0.01;
       ringTunnel.group.visible = showTunnel;
       if (showTunnel) {
-        ringTunnel.group.position.z = st.tunnelProgress * 31.5 - 2.2;
+        // Glide smoothly through all 10 golden rings toward the spiraling Christmas tree at z = -29.4
+        ringTunnel.group.position.z = st.tunnelProgress * 27.5 - 2.0;
         ringTunnel.update(time, st.tunnelProgress);
       }
 
