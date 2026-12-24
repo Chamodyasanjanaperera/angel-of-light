@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import AngelSceneCanvas, { type SceneTimelineState } from './AngelSceneCanvas';
 import DustRevealCanvas from './DustRevealCanvas';
+import SnowfallCanvas from './SnowfallCanvas';
 import StorybookSection from './StorybookSection';
 import { sanctuaryAudio } from '@/lib/audio';
 
@@ -651,6 +652,9 @@ export default function AngelExperience() {
 
   return (
     <>
+      {/* GENTLE DREAMY WINTER SNOWFALL OVERLAY (Fixed fullscreen, pointer-events: none, below modals) */}
+      <SnowfallCanvas />
+
       {/* WIDESCREEN CINEMA LETTERBOX BARS (Slide in smoothly during "Watch Film ▸" mode) */}
       <div className={`cinema-letterbox cinema-letterbox--top ${filmPlaying ? 'is-active' : ''}`} aria-hidden="true" />
       <div className={`cinema-letterbox cinema-letterbox--bottom ${filmPlaying ? 'is-active' : ''}`} aria-hidden="true" />

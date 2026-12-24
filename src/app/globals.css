@@ -971,6 +971,17 @@ body.modal-open {
 .scroll-chapter--carousel { height: 135vh; }
 .scroll-chapter--storybook { height: 135vh; }
 
+/* Gentle Dreamy Snowfall Overlay (Fixed fullscreen, pointer-events: none, layered below modals) */
+.snowfall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 35;
+  pointer-events: none;
+  display: block;
+}
+
 /* ==========================================================================
    WIDESCREEN CINEMA LETTERBOX BARS ("Watch Film ▸" Auto-Play Mode)
    ========================================================================== */

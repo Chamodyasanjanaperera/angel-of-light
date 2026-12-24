@@ -30,9 +30,9 @@ class SanctuaryAudio {
 
   init() {
     if (typeof window === 'undefined' || this.audioEl) return;
-    const el = new Audio('/assets/audio/soundtrack.m4a');
+    const el = new Audio('/assets/audio/last-christmas.m4a');
     el.loop = true;
-    el.preload = 'auto';
+    el.preload = 'none';
     el.volume = 0;
     this.audioEl = el;
   }
