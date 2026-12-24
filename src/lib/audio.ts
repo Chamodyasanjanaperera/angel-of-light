@@ -1,16 +1,4 @@
-// Subtle Cinema Audio Controller: Soundtrack smooth fade + Web Audio micro-chimes + Merry Christmas Music Box
-
-// Traditional "We Wish You a Merry Christmas" in tender G-major music-box register (freq Hz, beats)
-const CHRISTMAS_MELODY: [number, number][] = [
-  // We wish you a Mer-ry Christ-mas
-  [587.33, 1], [783.99, 1], [783.99, 0.5], [880.0, 0.5], [783.99, 0.5], [739.99, 0.5], [659.25, 1], [659.25, 1],
-  // We wish you a Mer-ry Christ-mas
-  [659.25, 1], [880.0, 1], [880.0, 0.5], [987.77, 0.5], [880.0, 0.5], [783.99, 0.5], [739.99, 1], [587.33, 1],
-  // We wish you a Mer-ry Christ-mas
-  [587.33, 1], [987.77, 1], [987.77, 0.5], [1046.5, 0.5], [987.77, 0.5], [880.0, 0.5], [783.99, 1], [659.25, 1],
-  // And a Hap-py New Year!
-  [587.33, 0.5], [587.33, 0.5], [659.25, 1], [880.0, 1], [739.99, 1], [783.99, 2.5],
-];
+// Subtle Cinema Audio Controller: Last Christmas smooth fade + Voice Note ducking + Web Audio micro-chimes
 
 class SanctuaryAudio {
   private audioEl: HTMLAudioElement | null = null;
@@ -19,11 +7,6 @@ class SanctuaryAudio {
   private fadeTimer: number | null = null;
   private playing = false;
   private voicePlaying = false;
-  private musicBoxActive = false;
-  private musicBoxPausedForVoice = false;
-  private musicBoxTimer: number | null = null;
-  private musicBoxMaster: GainNode | null = null;
-  private musicBoxListeners = new Set<(playing: boolean) => void>();
   private lastHoverAt = 0;
   private readonly normalVolume = 0.62;
   private readonly duckedVolume = 0.095; // ~15% of normal volume while Tutu speaks
@@ -74,12 +57,7 @@ class SanctuaryAudio {
     if (this.voicePlaying) {
       voice.pause();
       this.voicePlaying = false;
-      if (this.musicBoxPausedForVoice) {
-        this.musicBoxPausedForVoice = false;
-        this.startChristmasMusicBox(true);
-      } else {
-        this.restoreSoundtrack(750);
-      }
+      this.restoreSoundtrack(750);
       onStateChange?.(false);
       return false;
     }
@@ -95,19 +73,10 @@ class SanctuaryAudio {
       voice.currentTime = 0;
       onProgress?.(0);
       onStateChange?.(false);
-      if (this.musicBoxPausedForVoice) {
-        this.musicBoxPausedForVoice = false;
-        this.startChristmasMusicBox(true);
-      } else {
-        this.restoreSoundtrack(950);
-      }
+      this.restoreSoundtrack(950);
     };
 
     try {
-      if (this.musicBoxActive) {
-        this.musicBoxPausedForVoice = true;
-        this.stopChristmasMusicBox(false);
-      }
       this.duckSoundtrack(600);
       voice.volume = 1.0;
       await voice.play();
@@ -116,12 +85,7 @@ class SanctuaryAudio {
       return true;
     } catch {
       this.voicePlaying = false;
-      if (this.musicBoxPausedForVoice) {
-        this.musicBoxPausedForVoice = false;
-        this.startChristmasMusicBox(true);
-      } else {
-        this.restoreSoundtrack(600);
-      }
+      this.restoreSoundtrack(600);
       onStateChange?.(false);
       return false;
     }
@@ -133,171 +97,8 @@ class SanctuaryAudio {
       this.voiceEl.pause();
       this.voiceEl.currentTime = 0;
       this.voicePlaying = false;
-      if (this.musicBoxPausedForVoice) {
-        this.musicBoxPausedForVoice = false;
-      } else if (!this.musicBoxActive) {
-        this.restoreSoundtrack(850);
-      }
+      this.restoreSoundtrack(850);
     }
-  }
-
-  subscribeMusicBox(cb: (playing: boolean) => void) {
-    this.musicBoxListeners.add(cb);
-    cb(this.musicBoxActive);
-    return () => {
-      this.musicBoxListeners.delete(cb);
-    };
-  }
-
-  private notifyMusicBox() {
-    this.musicBoxListeners.forEach((cb) => cb(this.musicBoxActive));
-  }
-
-  isMusicBoxPlaying() {
-    return this.musicBoxActive;
-  }
-
-  /** Cozy Web Audio celesta / music-box rendition of "We Wish You a Merry Christmas" */
-  startChristmasMusicBox(manualTrigger = false): boolean {
-    if (this.voicePlaying) {
-      this.musicBoxPausedForVoice = true;
-      return false;
-    }
-    // Respect Sound toggle for automatic triggers; allow manual button tap anytime
-    if (!manualTrigger && !this.playing) return false;
-
-    const ctx = this.ensureCtx();
-    if (!ctx) return false;
-    if (this.musicBoxActive) return true;
-
-    this.musicBoxActive = true;
-    this.notifyMusicBox();
-
-    // Smoothly fade down main soundtrack while music box plays
-    if (this.audioEl && this.playing) {
-      this.fadeTo(0.05, 950);
-    }
-
-    // Master gain + gentle warm delay/reverb tail for celesta sparkle
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.1);
-
-    const delay = ctx.createDelay(0.5);
-    delay.delayTime.value = 0.28;
-    const feedback = ctx.createGain();
-    feedback.gain.value = 0.24;
-    const damp = ctx.createBiquadFilter();
-    damp.type = 'lowpass';
-    damp.frequency.value = 2500;
-
-    master.connect(ctx.destination);
-    master.connect(delay);
-    delay.connect(damp);
-    damp.connect(feedback);
-    feedback.connect(delay);
-    damp.connect(ctx.destination);
-    this.musicBoxMaster = master;
-
-    const beatMs = 530; // Slow, cozy waltz tempo (~113 BPM)
-    let stepIdx = 0;
-
-    const playBellNote = (freq: number, durSec: number) => {
-      if (!this.ctx || !this.musicBoxMaster || !this.musicBoxActive) return;
-      const now = this.ctx.currentTime;
-
-      // Fundamental warm celesta sine
-      const osc1 = this.ctx.createOscillator();
-      const g1 = this.ctx.createGain();
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(freq, now);
-      g1.gain.setValueAtTime(0.0001, now);
-      g1.gain.linearRampToValueAtTime(0.11, now + 0.015);
-      g1.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.95, durSec * 1.45));
-      osc1.connect(g1);
-      g1.connect(this.musicBoxMaster);
-      osc1.start(now);
-      osc1.stop(now + Math.max(1.0, durSec * 1.5));
-
-      // Delicate upper triangle bell shimmer (octave above)
-      const osc2 = this.ctx.createOscillator();
-      const g2 = this.ctx.createGain();
-      osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(freq * 2, now);
-      g2.gain.setValueAtTime(0.0001, now);
-      g2.gain.linearRampToValueAtTime(0.022, now + 0.01);
-      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
-      osc2.connect(g2);
-      g2.connect(this.musicBoxMaster);
-      osc2.start(now);
-      osc2.stop(now + 0.56);
-
-      // Soft warm music-box bass resonance on key downbeats
-      if (stepIdx % 8 === 1 || stepIdx === CHRISTMAS_MELODY.length - 1) {
-        const bass = this.ctx.createOscillator();
-        const gb = this.ctx.createGain();
-        bass.type = 'sine';
-        bass.frequency.setValueAtTime(freq * 0.5, now);
-        gb.gain.setValueAtTime(0.0001, now);
-        gb.gain.linearRampToValueAtTime(0.045, now + 0.03);
-        gb.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
-        bass.connect(gb);
-        gb.connect(this.musicBoxMaster);
-        bass.start(now);
-        bass.stop(now + 1.45);
-      }
-    };
-
-    const scheduleNext = () => {
-      if (!this.musicBoxActive) return;
-      const [freq, beats] = CHRISTMAS_MELODY[stepIdx];
-      playBellNote(freq, (beats * beatMs) / 1000);
-      stepIdx++;
-      if (stepIdx >= CHRISTMAS_MELODY.length) {
-        stepIdx = 0;
-        // Gentle 2.4s breath between music-box loops
-        this.musicBoxTimer = window.setTimeout(scheduleNext, beats * beatMs + 2400);
-      } else {
-        this.musicBoxTimer = window.setTimeout(scheduleNext, beats * beatMs);
-      }
-    };
-
-    this.musicBoxTimer = window.setTimeout(scheduleNext, 260);
-    return true;
-  }
-
-  stopChristmasMusicBox(restoreMain = true) {
-    if (this.musicBoxTimer !== null) {
-      window.clearTimeout(this.musicBoxTimer);
-      this.musicBoxTimer = null;
-    }
-    const wasActive = this.musicBoxActive;
-    this.musicBoxActive = false;
-    if (wasActive) this.notifyMusicBox();
-
-    if (this.musicBoxMaster && this.ctx) {
-      const now = this.ctx.currentTime;
-      try {
-        this.musicBoxMaster.gain.cancelScheduledValues(now);
-        this.musicBoxMaster.gain.setValueAtTime(Math.max(0.0001, this.musicBoxMaster.gain.value), now);
-        this.musicBoxMaster.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-      } catch {
-        // Ignore ramp error
-      }
-      this.musicBoxMaster = null;
-    }
-
-    if (restoreMain && this.playing && !this.voicePlaying) {
-      this.restoreSoundtrack(950);
-    }
-  }
-
-  toggleChristmasMusicBox(): boolean {
-    if (this.musicBoxActive) {
-      this.stopChristmasMusicBox(true);
-      return false;
-    }
-    return this.startChristmasMusicBox(true);
   }
 
   private fadeTo(target: number, durationMs = 1800, onDone?: () => void) {
@@ -327,8 +128,6 @@ class SanctuaryAudio {
 
     if (this.playing) {
       this.playing = false;
-      this.musicBoxPausedForVoice = false;
-      this.stopChristmasMusicBox(false);
       this.fadeTo(0, 650, () => {
         this.audioEl?.pause();
       });
@@ -429,7 +228,6 @@ class SanctuaryAudio {
     const now = ctx.currentTime;
 
     try {
-      // Gentle filtered white-noise paper whisper (~220ms)
       const dur = 0.24;
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -460,7 +258,6 @@ class SanctuaryAudio {
       // Ignore Web Audio buffer errors
     }
 
-    // Subtle accompanying candlelight chime
     this.playChime([523.25, 659.25], 0.014);
   }
 

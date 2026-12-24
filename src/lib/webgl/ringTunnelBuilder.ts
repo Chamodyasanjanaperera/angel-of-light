@@ -165,7 +165,7 @@ export function buildRingTunnel(isMobile = false): RingTunnelInstance {
   const group = new THREE.Group();
   const rings: { mesh: THREE.Group; speed: number; baseZ: number; mat: THREE.MeshStandardMaterial }[] = [];
   const starTex = createStarburstTexture();
-  const pixelRatio = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2) : 1;
+  const pixelRatio = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
 
   // 1. 10 ORNATE GOLDEN CHRISTMAS RINGS
   const ringCount = 10;

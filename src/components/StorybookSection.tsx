@@ -290,23 +290,9 @@ export default function StorybookSection({
   const [turnPuffKey, setTurnPuffKey] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
   const [voiceProgress, setVoiceProgress] = useState(0);
-  const [musicBoxPlaying, setMusicBoxPlaying] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const isOnPageSeven = active && unwrapped && (isMobile ? mobilePage >= 7 : spread === 4);
-
-  useEffect(() => {
-    return sanctuaryAudio.subscribeMusicBox(setMusicBoxPlaying);
-  }, []);
-
-  // Auto-play cozy "We Wish You a Merry Christmas" music box on the finale page & restore soundtrack when leaving
-  useEffect(() => {
-    if (isOnPageSeven) {
-      sanctuaryAudio.startChristmasMusicBox(false);
-    } else {
-      sanctuaryAudio.stopChristmasMusicBox(true);
-    }
-  }, [isOnPageSeven]);
 
   // Stop voice note and smoothly restore soundtrack if she flips away from Page VII or leaves Section 08
   useEffect(() => {
@@ -320,7 +306,6 @@ export default function StorybookSection({
   useEffect(() => {
     return () => {
       sanctuaryAudio.stopVoiceNote();
-      sanctuaryAudio.stopChristmasMusicBox(false);
     };
   }, []);
 
@@ -669,7 +654,7 @@ export default function StorybookSection({
                 onMouseEnter={() => sanctuaryAudio.playHoverChime()}
                 tabIndex={active && !unwrapped ? 0 : -1}
               >
-                Unwrap &amp; Open Your Gift ✦
+                Read Your Gift ✦
               </button>
             </div>
           </div>
@@ -847,20 +832,6 @@ export default function StorybookSection({
                         </p>
                       </div>
 
-                      {/* Discrete Merry Christmas Music-Box Chime Toggle */}
-                      <button
-                        type="button"
-                        id="merryChristmasChimeBtn"
-                        className={`christmas-chime-btn ${musicBoxPlaying ? 'is-playing' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          sanctuaryAudio.toggleChristmasMusicBox();
-                        }}
-                        onMouseEnter={() => sanctuaryAudio.playHoverChime()}
-                      >
-                        {musicBoxPlaying ? '♪ Playing Christmas Chime…' : '♪ Merry Christmas Chime'}
-                      </button>
-
                       <a
                         href="https://chukus.netlify.app"
                         className="finale-return-link"
@@ -905,16 +876,6 @@ export default function StorybookSection({
                             Every new memory we make will find its way here — come back anytime, Chukus.
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          className={`christmas-chime-btn ${musicBoxPlaying ? 'is-playing' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            sanctuaryAudio.toggleChristmasMusicBox();
-                          }}
-                        >
-                          {musicBoxPlaying ? '♪ Playing Christmas Chime…' : '♪ Merry Christmas Chime'}
-                        </button>
                         <a
                           href="https://chukus.netlify.app"
                           className="finale-return-link"

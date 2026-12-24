@@ -53,6 +53,7 @@ export default function DustRevealCanvas({ active, variant }: DustRevealCanvasPr
     let width = 1;
     let height = 1;
     let lastTime = performance.now();
+    let tabHidden = document.hidden;
 
     // Offscreen mask canvas for smooth feathered dust reveal
     const maskCanvas = document.createElement('canvas');
@@ -131,7 +132,22 @@ export default function DustRevealCanvas({ active, variant }: DustRevealCanvasPr
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
+    const onVisibility = () => {
+      tabHidden = document.hidden;
+      if (tabHidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        lastTime = performance.now();
+        if (!rafId) rafId = requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
     function render(now: number) {
+      if (tabHidden) return;
       rafId = requestAnimationFrame(render);
       if (!active || !ctx || !maskCtx) return;
 
@@ -234,10 +250,13 @@ export default function DustRevealCanvas({ active, variant }: DustRevealCanvasPr
       }
     }
 
-    rafId = requestAnimationFrame(render);
+    if (!tabHidden) {
+      rafId = requestAnimationFrame(render);
+    }
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
     };

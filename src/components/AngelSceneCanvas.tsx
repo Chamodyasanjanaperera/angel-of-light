@@ -82,9 +82,9 @@ export default function AngelSceneCanvas({
     const container = containerRef.current;
     if (!container) return;
 
-    const isMobile = window.innerWidth < 860;
-    const heroParticleCount = isMobile ? 11500 : 24000;
-    const keepsakeParticleCount = isMobile ? 7500 : 14500;
+    const isMobile = window.innerWidth < 768;
+    const heroParticleCount = isMobile ? 13000 : 24000;
+    const keepsakeParticleCount = isMobile ? 8000 : 14500;
 
     // 1. Renderer & Scene
     const renderer = new THREE.WebGLRenderer({
@@ -92,7 +92,7 @@ export default function AngelSceneCanvas({
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
@@ -591,11 +591,30 @@ export default function AngelSceneCanvas({
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
 
-    // 9. Master 60 FPS Render Loop
+    // 9. Master 60 FPS Render Loop (pauses cleanly when tab is hidden)
     const clock = new THREE.Clock();
     let rafId = 0;
+    let isTabHidden = document.hidden;
+
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+      if (isTabHidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        clock.stop();
+      } else {
+        clock.start();
+        if (!disposed && !rafId) {
+          rafId = requestAnimationFrame(animate);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     function animate() {
+      if (isTabHidden) return;
       rafId = requestAnimationFrame(animate);
       const time = clock.getElapsedTime();
       const st = timelineRef.current;
@@ -733,11 +752,14 @@ export default function AngelSceneCanvas({
       renderer.render(scene, camera);
     }
 
-    rafId = requestAnimationFrame(animate);
+    if (!isTabHidden) {
+      rafId = requestAnimationFrame(animate);
+    }
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObs.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
